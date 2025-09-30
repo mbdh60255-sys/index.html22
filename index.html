@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة بيانات الطلاب</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Noto Naskh Arabic', sans-serif; /* خط نسخ */
+            background-color: #000; /* خلفية سوداء */
+            color: #00bfff; /* أزرق مشع */
+            overflow: hidden;
+            transition: background-color 0.5s, color 0.5s;
+        }
+        .light-theme {
+            background-color: #fff;
+            color: #000;
+        }
+        #intro {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #000;
+            z-index: 1000;
+            animation: fadeOut 1s forwards 5s; /* اختفاء بعد 5 ثواني */
+        }
+        #bismillah {
+            font-size: 3em;
+            color: #00bfff;
+            position: absolute;
+            bottom: -100%; /* يبدأ من الأسفل */
+            animation: rise 4s ease-in-out forwards, blink 1s infinite alternate 4s; /* صعود ثم وميض */
+        }
+        @keyframes rise {
+            0% { bottom: -100%; opacity: 0; }
+            100% { bottom: 80%; opacity: 1; }
+        }
+        @keyframes blink {
+            0% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        @keyframes fadeOut {
+            to { opacity: 0; display: none; }
+        }
+        .main-page, .section {
+            display: none;
+            padding: 20px;
+            text-align: center;
+        }
+        .button-3d {
+            background: linear-gradient(135deg, #00bfff, #007fff);
+            border: none;
+            color: #fff;
+            padding: 15px 32px;
+            text-align: center;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 16px;
+            margin: 4px 2px;
+            cursor: pointer;
+            box-shadow: 0 5px #007fff;
+            transition: all 0.3s;
+        }
+        .button-3d:hover {
+            box-shadow: 0 3px #005fff;
+            transform: translateY(2px);
+        }
+        .button-3d:active {
+            box-shadow: 0 0 #005fff;
+            transform: translateY(5px);
+        }
+        #settings {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            cursor: pointer;
+            font-size: 24px;
+        }
+        #settings-panel {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+            flex-direction: column;
+        }
+        #blur-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            backdrop-filter: blur(5px);
+            display: none;
+            z-index: 998;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        th, td {
+            border: 1px solid #00bfff;
+            padding: 8px;
+            text-align: center;
+        }
+        .success { background: green; }
+        .fail { background: red; }
+        #pyramid-loader {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100px;
+            height: 100px;
+            perspective: 500px;
+            z-index: 1001;
+        }
+        .pyramid {
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            animation: rotate 1s linear infinite;
+        }
+        .face {
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            background: rgba(0, 191, 255, 0.5);
+            border: 1px solid #00bfff;
+        }
+        .base { transform: translateZ(-50px); }
+        .front { transform: rotateY(0deg) translateZ(50px); }
+        .back { transform: rotateY(180deg) translateZ(50px); }
+        .left { transform: rotateY(-90deg) translateZ(50px); }
+        .right { transform: rotateY(90deg) translateZ(50px); }
+        @keyframes rotate {
+            0% { transform: rotateY(0deg); }
+            100% { transform: rotateY(360deg); }
+        }
+        /* Pie Chart */
+        #pie-chart {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: conic-gradient(green 0% 25%, red 25% 50%, blue 50% 75%, yellow 75% 100%);
+            margin: 20px auto;
+        }
+        /* Responsive */
+        @media (max-width: 600px) {
+            .button-3d { padding: 10px 20px; font-size: 14px; }
+            table { font-size: 12px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="intro">
+        <div id="bismillah">﴿ بسم الله الرحمن الرحيم ﴾</div>
+    </div>
+    <div id="blur-overlay"></div>
+    <div class="main-page" id="main-page">
+        <button class="button-3d" onclick="showSection('students-data')">بيانات الطلاب</button>
+        <button class="button-3d" onclick="showSection('data-table')">جدول البيانات</button>
+        <button class="button-3d" onclick="showSection('statistics')">إحصائيات الطلاب</button>
+        <div id="settings" onclick="toggleSettings()">⚙️</div>
+    </div>
+    <div id="settings-panel">
+        <button class="button-3d" onclick="changeLanguage('ar')">العربية</button>
+        <button class="button-3d" onclick="changeLanguage('en')">English</button>
+        <button class="button-3d" onclick="changeLanguage('ru')">Русский</button>
+        <button class="button-3d" onclick="toggleTheme()">🌙 سمة داكنة / ☀️ سمة فاتحة</button>
+        <button class="button-3d" onclick="showContact()">تواصل بنا</button>
+        <button class="button-3d" style="background: red;" onclick="clearData()">محو البيانات</button>
+        <button class="button-3d" onclick="toggleSettings()">إغلاق</button>
+    </div>
+    <div id="contact-panel" style="display: none;">
+        <p>المطور: علي حسن الحنشي</p>
+        <p>الرقم: +967784493479</p>
+        <a href="https://wa.me/+967784493479" class="button-3d">📱 واتساب</a>
+        <a href="tel:+967784493479" class="button-3d">☎️ اتصال</a>
+    </div>
+    <div class="section" id="students-data">
+        <input type="text" id="student-name" placeholder="اسم الطالب">
+        <div>
+            <label>من</label>
+            <select id="from-surah" onchange="updateAyat('from')"></select>
+            <select id="from-ayat"></select>
+        </div>
+        <div>
+            <label>إلى</label>
+            <select id="to-surah" onchange="updateAyat('to')"></select>
+            <select id="to-ayat"></select>
+        </div>
+        <input type="text" id="course-type" placeholder="نوع المقرر">
+        <select id="level">
+            <option>طلاب المهرة</option>
+            <option>طلاب المدرسة</option>
+            <option>مستوى تمهيدي</option>
+            <option>مستوى أول</option>
+            <option>مستوى ثاني</option>
+            <option>مستوى ثالث</option>
+        </select>
+        <input type="number" id="final-grade" placeholder="الدرجة النهائية">
+        <input type="number" id="deduction-result" placeholder="ناتج الخصم">
+        <button class="button-3d" id="percent-deduction" onclick="toggleDeductions('percent')">خصم مئوي</button>
+        <button class="button-3d" id="normal-deduction" onclick="toggleDeductions('normal')">خصم عادي</button>
+        <div id="percent-buttons" style="display: none;">
+            <button onclick="addDeduction('تنبيه', 5, '%')">تنبيه/5% (0)</button>
+            <button onclick="addDeduction('فتح', 10, '%')">فتح/10% (0)</button>
+            <button onclick="addDeduction('شكل', 10, '%')">شكل/10% (0)</button>
+            <button onclick="addDeduction('تجويد', 2.5, '%')">تجويد/2.5% (0)</button>
+        </div>
+        <div id="normal-buttons" style="display: none;">
+            <button onclick="addDeduction('تنبيه', 0.5)">تنبيه 0.5 (0)</button>
+            <button onclick="addDeduction('فتح', 1)">فتح 1 (0)</button>
+            <button onclick="addDeduction('شكل', 1)">شكل 1 (0)</button>
+            <button onclick="addDeduction('تجويد', 0.25)">تجويد 0.25 (0)</button>
+        </div>
+        <button class="button-3d" onclick="setStatus('success')">ناجح</button>
+        <button class="button-3d" onclick="setStatus('fail')">راسب</button>
+        <button class="button-3d" onclick="addToTable()">إضافة إلى الجدول</button>
+    </div>
+    <div class="section" id="data-table">
+        <button class="button-3d" onclick="showLevelTable('طلاب المدرسة')">طلاب المدرسة</button>
+        <button class="button-3d" onclick="showLevelTable('طلاب المهرة')">طلاب المهرة</button>
+        <button class="button-3d" onclick="showLevelTable('مستوى تمهيدي')">مستوى تمهيدي</button>
+        <button class="button-3d" onclick="showLevelTable('مستوى أول')">مستوى أول</button>
+        <button class="button-3d" onclick="showLevelTable('مستوى ثاني')">مستوى ثاني</button>
+        <button class="button-3d" onclick="showLevelTable('مستوى ثالث')">مستوى ثالث</button>
+        <button class="button-3d" onclick="showLevelTable('الكل')">الكل</button>
+        <div id="table-container"></div>
+    </div>
+    <div class="section" id="statistics">
+        <p id="total-students">إجمالي الطلاب: 0</p>
+        <p id="total-success" style="color: green;">إجمالي الناجحين: 0</p>
+        <p id="total-fail" style="color: red;">إجمالي الراسبين: 0</p>
+        <div id="levels-stats"></div>
+        <div id="pie-chart"></div>
+    </div>
+    <div id="pyramid-loader">
+        <div class="pyramid">
+            <div class="face base"></div>
+            <div class="face front"></div>
+            <div class="face back"></div>
+            <div class="face left"></div>
+            <div class="face right"></div>
+        </div>
+    </div>
+    <script>
+        // قائمة سور القرآن (مختصرة، يمكن توسيعها)
+        const surahs = [
+            "الفاتحة", "البقرة", "آل عمران", "النساء", "المائدة", "الأنعام", "الأعراف", "الأنفال", "التوبة", "يونس",
+            // أضف المزيد إذا لزم الأمر
+        ];
+        const ayatCounts = [7, 286, 200, 176, 120, 165, 206, 75, 129, 109]; // عدد الآيات لكل سورة
+
+        // تهيئة السور
+        function initSurahs() {
+            ['from-surah', 'to-surah'].forEach(id => {
+                const select = document.getElementById(id);
+                surahs.forEach(surah => {
+                    const option = document.createElement('option');
+                    option.value = surah;
+                    option.textContent = surah;
+                    select.appendChild(option);
+                });
+            });
+        }
+
+        function updateAyat(type) {
+            const surahSelect = document.getElementById(type + '-surah');
+            const ayatSelect = document.getElementById(type + '-ayat');
+            ayatSelect.innerHTML = '';
+            const index = surahs.indexOf(surahSelect.value);
+            for (let i = 1; i <= ayatCounts[index]; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = i;
+                ayatSelect.appendChild(option);
+            }
+        }
+
+        // بيانات الطلاب
+        let students = JSON.parse(localStorage.getItem('students')) || [];
+        let deductions = { type: '', counts: { 'تنبيه': 0, 'فتح': 0, 'شكل': 0, 'تجويد': 0 } };
+        let status = '';
+
+        function toggleDeductions(type) {
+            if (type === 'percent') {
+                document.getElementById('percent-buttons').style.display = 'block';
+                document.getElementById('normal-buttons').style.display = 'none';
+                document.getElementById('normal-deduction').style.display = 'none';
+            } else {
+                document.getElementById('normal-buttons').style.display = 'block';
+                document.getElementById('percent-buttons').style.display = 'none';
+                document.getElementById('percent-deduction').style.display = 'none';
+            }
+            deductions.type = type;
+        }
+
+        function addDeduction(key, value, unit = '') {
+            deductions.counts[key]++;
+            document.querySelector(`#${deductions.type}-buttons button[onclick*=" '${key}'"]`).textContent = `${key}${unit ? '/' + value + unit : ' ' + value} (${deductions.counts[key]})`;
+            calculateDeductions();
+        }
+
+        function calculateDeductions() {
+            let total = 0;
+            Object.keys(deductions.counts).forEach(key => {
+                if (deductions.type === 'percent') {
+                    if (key === 'تنبيه') total += deductions.counts[key] * 5;
+                    else if (key === 'فتح' || key === 'شكل') total += deductions.counts[key] * 10;
+                    else if (key === 'تجويد') total += deductions.counts[key] * 2.5;
+                } else {
+                    if (key === 'تنبيه') total += deductions.counts[key] * 0.5;
+                    else if (key === 'فتح' || key === 'شكل') total += deductions.counts[key] * 1;
+                    else if (key === 'تجويد') total += deductions.counts[key] * 0.25;
+                }
+            });
+            document.getElementById('deduction-result').value = total;
+        }
+
+        function setStatus(newStatus) {
+            status = newStatus;
+        }
+
+        function addToTable() {
+            const student = {
+                id: students.length + 1,
+                name: document.getElementById('student-name').value,
+                from: document.getElementById('from-surah').value + ' ' + document.getElementById('from-ayat').value,
+                to: document.getElementById('to-surah').value + ' ' + document.getElementById('to-ayat').value,
+                level: document.getElementById('level').value,
+                course: document.getElementById('course-type').value,
+                finalGrade: document.getElementById('final-grade').value,
+                deduction: document.getElementById('deduction-result').value,
+                deductionsCounts: { ...deductions.counts },
+                status: status
+            };
+            students.push(student);
+            localStorage.setItem('students', JSON.stringify(students));
+            resetForm();
+            alert('تم الإضافة');
+        }
+
+        function resetForm() {
+            document.querySelectorAll('#students-data input, #students-data select').forEach(el => el.value = '');
+            deductions = { type: '', counts: { 'تنبيه': 0, 'فتح': 0, 'شكل': 0, 'تجويد': 0 } };
+            status = '';
+            document.getElementById('percent-buttons').style.display = 'none';
+            document.getElementById('normal-buttons').style.display = 'none';
+            document.getElementById('percent-deduction').style.display = 'inline-block';
+            document.getElementById('normal-deduction').style.display = 'inline-block';
+        }
+
+        function showSection(section) {
+            showLoader();
+            setTimeout(() => {
+                document.querySelectorAll('.section').forEach(el => el.style.display = 'none');
+                document.getElementById(section).style.display = 'block';
+                document.getElementById('main-page').style.display = 'none';
+                hideLoader();
+            }, 3000); // 3 دورات في الثانية، لكن الرسم المتحرك 1s للدورة، لذا 3s
+        }
+
+        function showMainPage() {
+            document.querySelectorAll('.section').forEach(el => el.style.display = 'none');
+            document.getElementById('main-page').style.display = 'block';
+        }
+
+        function toggleSettings() {
+            const panel = document.getElementById('settings-panel');
+            const blur = document.getElementById('blur-overlay');
+            if (panel.style.display === 'flex') {
+                panel.style.display = 'none';
+                blur.style.display = 'none';
+            } else {
+                panel.style.display = 'flex';
+                blur.style.display = 'block';
+            }
+        }
+
+        function changeLanguage(lang) {
+            // منطق تغيير اللغة (هنا مجرد تنبيه، يمكن توسيع)
+            alert(`تم تغيير اللغة إلى ${lang}`);
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('light-theme');
+        }
+
+        function showContact() {
+            alert('المطور: علي حسن الحنشي\nالرقم: +967784493479');
+            // يمكن فتح الروابط كما في الـ HTML
+        }
+
+        function clearData() {
+            if (confirm('هل تريد محو جميع البيانات؟')) {
+                localStorage.clear();
+                students = [];
+                alert('تم المحو');
+            }
+        }
+
+        function showLevelTable(level) {
+            const container = document.getElementById('table-container');
+            container.innerHTML = '';
+            let filtered = level === 'الكل' ? students : students.filter(s => s.level === level);
+            if (filtered.length === 0) {
+                container.innerHTML = '<p>لا توجد بيانات</p>';
+                return;
+            }
+            const table = document.createElement('table');
+            const header = table.insertRow();
+            ['رقم', 'اسم', 'من', 'إلى', 'مستوى', 'تنبيه', 'فتح', 'شكل', 'تجويد', 'نهائي', 'محصل', 'حذف'].forEach(text => {
+                const th = document.createElement('th');
+                th.textContent = text;
+                header.appendChild(th);
+            });
+            filtered.forEach((student, index) => {
+                const row = table.insertRow();
+                row.className = student.status === 'success' ? 'success' : (student.status === 'fail' ? 'fail' : '');
+                [student.id, student.name, student.from, student.to, student.level, student.deductionsCounts['تنبيه'], student.deductionsCounts['فتح'], student.deductionsCounts['شكل'], student.deductionsCounts['تجويد'], student.finalGrade, student.deduction].forEach(text => {
+                    const td = row.insertCell();
+                    td.textContent = text;
+                });
+                const deleteBtn = document.createElement('button');
+                deleteBtn.textContent = 'حذف';
+                deleteBtn.onclick = () => deleteStudent(student.id);
+                row.insertCell().appendChild(deleteBtn);
+            });
+            container.appendChild(table);
+            const exportBtn = document.createElement('button');
+            exportBtn.className = 'button-3d';
+            exportBtn.textContent = 'تصدير كصورة';
+            exportBtn.onclick = () => exportTableToImage(table);
+            container.appendChild(exportBtn);
+        }
+
+        function deleteStudent(id) {
+            students = students.filter(s => s.id !== id);
+            localStorage.setItem('students', JSON.stringify(students));
+            showLevelTable('الكل'); // إعادة تحميل
+        }
+
+        function exportTableToImage(table) {
+            // استخدام html2canvas إذا أضفت المكتبة، هنا تنبيه فقط
+            alert('تم التصدير كصورة (محاكاة)');
+        }
+
+        function updateStatistics() {
+            const total = students.length;
+            const success = students.filter(s => s.status === 'success').length;
+            const fail = students.filter(s => s.status === 'fail').length;
+            document.getElementById('total-students').textContent = `إجمالي الطلاب: ${total}`;
+            document.getElementById('total-success').textContent = `إجمالي الناجحين: ${success}`;
+            document.getElementById('total-fail').textContent = `إجمالي الراسبين: ${fail}`;
+
+            const levels = ['طلاب المهرة', 'طلاب المدرسة', 'مستوى تمهيدي', 'مستوى أول', 'مستوى ثاني', 'مستوى ثالث'];
+            const statsDiv = document.getElem
